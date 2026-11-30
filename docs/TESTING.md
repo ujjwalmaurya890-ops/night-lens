@@ -7,12 +7,13 @@ states plainly what has and has not been executed, because "it compiles" is not 
 
 | Layer | Command | Scope | Result in this environment |
 |---|---|---|---|
+| Lint | `npm run lint` | Oxlint correctness checks over source, tests and build scripts | ✅ passes |
 | Type check | `npm run typecheck` | strict `tsc --noEmit` over `src/`, `tests/`, config | ✅ passes |
-| Unit / integration | `npm test` | 19 files, 749 tests (Vitest + jsdom) | ✅ passes |
+| Unit / integration | `npm test` | 19 files, 754 tests (Vitest + jsdom) | ✅ passes |
 | Build | `npm run build` | six browser targets | ✅ passes (all six) |
 | Build verification | `npm run verify:build` | manifests, referenced files, bundles, remote-resource and `eval` guards | ✅ passes (all six) |
 | Packaging | `npm run package` | six ZIPs + checksums | ✅ passes |
-| Browser E2E | `npm run test:e2e` | Playwright Chromium with the built extension | ⚠️ **not executable here** - Playwright's browser download is blocked in this environment; the suite is wired to run in CI |
+| Browser E2E | `npm run test:e2e` | Playwright Chromium with the built extension | ⚠️ **not run here** - no Playwright Chromium binary is installed; the suite is wired to run in CI |
 | Firefox / Safari real-browser testing | manual | see matrix below | ❌ not performed here |
 
 Nothing is reported as verified unless the table above can show it ran.
@@ -99,9 +100,10 @@ site):
 
 `.github/workflows/ci.yml` runs:
 
-1. `verify` - typecheck, unit tests, all-target build, build verification, packaging, artifact upload;
+1. `verify` - lint, typecheck, unit tests, all-target build, build verification, packaging, artifact upload;
 2. `targets` - a matrix that builds, verifies and packages each browser **in isolation**;
 3. `e2e` - Chromium with the extension loaded, publishing failure output as a check annotation.
 
-CI is the first place the browser suite runs for this project. If it fails, the failure output is
-attached to the run and (on pull requests) posted as a comment.
+CI is the first place the browser suite runs for this project. If it fails, check annotations and
+uploaded artifacts (raw output, traces, screenshots and the HTML report) provide the evidence; the
+workflow intentionally does not post PR comments or grant PR-write permissions to code under test.

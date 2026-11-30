@@ -81,11 +81,11 @@ palette instead, because the install seed had already replaced them.
 
 ### How CI failures are made readable
 
-Log bundles and artifacts download from hosts a restricted network cannot reach, so the `e2e` job
-prints up to five check annotations (readable through the checks API) and comments the last 200 lines
-of Playwright output on the pull request when it fails. `playwright.config.ts` records a trace and a
-failure screenshot and writes an HTML report. Every failure above was diagnosed from those
-annotations rather than from logs.
+Log bundles and artifacts may be unavailable on restricted networks, so the `e2e` job prints up to
+five check annotations (readable through the checks API) and uploads raw output, traces, screenshots
+and the HTML report on failure. It intentionally does not receive a PR-write token or post comments.
+`playwright.config.ts` records a trace and a failure screenshot and writes an HTML report. Historical
+failures above were diagnosed from the annotations and run logs.
 
 ## Static checks performed manually (and now automated)
 

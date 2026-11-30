@@ -19,7 +19,7 @@ env:
 
 jobs:
   verify:
-    name: Type check, unit tests, build
+    name: Lint, type check, tests, build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -38,6 +38,9 @@ jobs:
 
       - name: Install dependencies (lockfile only)
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       - name: Type check
         run: npm run typecheck
@@ -72,6 +75,7 @@ jobs:
             echo ""
             echo "| Step | Result |"
             echo "|---|---|"
+            echo "| Lint | ${{ job.status }} |"
             echo "| Type check | ${{ job.status }} |"
             echo "| Unit/integration tests | ${{ job.status }} |"
             echo "| Production builds (6 targets) | ${{ job.status }} |"
@@ -118,12 +122,10 @@ jobs:
     name: Browser tests (Chromium + extension)
     needs: verify
     runs-on: ubuntu-24.04
-    # Job-level elevation, for one purpose: posting the failure output as a PR comment.
-    # The workflow as a whole stays read-only; the built extension requests nothing extra.
+    # This job executes pull-request code, so it deliberately gets no PR-write permission.
     permissions:
       contents: read
-      pull-requests: write
-    # 42 tests x 45s timeout x 1 retry is the worst case; the budget leaves room for the install.
+    # The suite has 44 tests x 45s timeout x 1 retry; the budget leaves room for the install.
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -172,14 +174,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # Surface the failure in two places that survive restricted networks: a check annotation
-      # (readable through the checks API) and, on pull requests, a comment with the full output.
-      - name: Publish failure details
+      # Surface the failure as check annotations; raw output and traces are kept as artifacts.
+      - name: Publish failure annotations
         if: failure()
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           if [ ! -f playwright-output.txt ]; then echo "no captured output"; exit 0; fi
           python3 - <<'ANN'
@@ -192,10 +190,6 @@ jobs:
               print(f"::error title=Playwright failure::{message}")
           print(f"captured {len(failures)} failure block(s) as annotations")
           ANN
-          if [ -n "$PR_NUMBER" ]; then
-            { echo "### Playwright failure output"; echo '```'; tail -n 200 playwright-output.txt; echo '```'; } > failure-comment.md
-            gh pr comment "$PR_NUMBER" --body-file failure-comment.md || echo "could not comment (non-fatal)"
-          fi
 
       - name: Summary
         if: always()
@@ -205,6 +199,6 @@ jobs:
             echo ""
             echo "Result: ${{ job.status }}"
             echo ""
-            echo "Failure output is published as a check annotation and, on pull requests, as a comment."
+            echo "Failure output is published as check annotations and uploaded artifacts (no PR-write token is granted)."
             echo "Artifacts (traces, screenshots, HTML report) are uploaded when the job fails."
           } >> "$GITHUB_STEP_SUMMARY"

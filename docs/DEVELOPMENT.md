@@ -13,6 +13,7 @@ Everything needed to build, test, and change NightLens without guessing.
 
 ```bash
 npm ci
+npm run lint
 npm run typecheck
 npm test
 npm run build
@@ -26,16 +27,16 @@ already running keeps using the old code.
 
 | Command | What it does |
 |---|---|
+| `npm run lint` | Oxlint correctness checks over source, tests and build scripts; intentional legacy patterns are explicitly allowed. |
 | `npm run typecheck` | `tsc --noEmit` with `strict`, `noUnusedLocals`, `noUnusedParameters`, `noImplicitOverride`. |
 | `npm test` | Vitest in jsdom: engine, colour, storage, UI, accessibility, security, privacy invariants. |
 | `npm run build` | `scripts/build.mjs`: one Vite pass builds the popup/options pages plus IIFE bundles for `content.js` and `background.js`, then each target gets those files with its generated `manifest.json` under `dist/<target>/`. Per-target validation runs before a manifest is written. |
 | `npm run preview:ui` | Renders the popup/options markup with mock data in a plain browser page (useful for CSS work without loading the extension). |
 | `npm run test:e2e` | Builds, then runs Playwright with the real extension loaded into Chromium. |
-| `npm run verify` | Typecheck + unit tests + E2E. |
+| `npm run verify` | Lint + typecheck + unit tests + all builds + build verification + E2E. |
 
-There is intentionally **no lint script** yet; see the roadmap in
-[docs/FINAL_ENGINEERING_REPORT.md](FINAL_ENGINEERING_REPORT.md). Code style is enforced by the
-TypeScript compiler, the existing conventions, and review.
+Lint is intentionally limited to high-confidence correctness checks; formatting remains guided by
+existing conventions and review. The `npm run lint` command runs locally and in the verification job.
 
 ## Source layout
 
@@ -132,16 +133,14 @@ failure only; the suite retries once in CI and `test.only` is rejected there.
 
 | Job | What it does |
 |---|---|
-| `verify` | `npm ci` → typecheck → unit tests → build all targets → built-output verification → upload `dist/` + `artifacts/`. |
+| `verify` | `npm ci` → lint → typecheck → unit tests → build all targets → built-output verification → upload `dist/` + `artifacts/`. |
 | `targets` | a matrix that builds, verifies and packages each browser target on its own. |
 | `e2e` | needs `verify`; caches `~/.cache/ms-playwright`, installs Chromium with deps, runs the Playwright suite against `dist/chrome`. |
 
-Third-party actions are pinned to commit SHAs (with the version in a comment), the workflow holds
-`contents: read`, and the `e2e` job additionally gets `pull-requests: write` for one purpose: when the
-browser tests fail, it comments the last 200 lines of Playwright output on the pull request and emits
-up to five check annotations. Traces, failure screenshots, the HTML report and the raw output are
-uploaded as artifacts. That exists because restricted networks often cannot download log bundles —
-the annotations and the comment are the fallback.
+Third-party actions are pinned to commit SHAs (with the version in a comment), and every job is
+read-only (`contents: read`). The E2E job executes pull-request code, so it does not receive
+`pull-requests: write` or a GitHub token for commenting. On failure it emits up to five check
+annotations and uploads traces, failure screenshots, the HTML report and raw output as artifacts.
 
 ## Debugging
 
@@ -154,7 +153,7 @@ the annotations and the comment are the fallback.
 
 ## Release checklist
 
-1. `npm run verify` (or `npm run typecheck && npm test && npm run build` plus the browser suite).
+1. `npm run verify` (or `npm run lint && npm run typecheck && npm test && npm run build` plus the browser suite).
 2. Update `CHANGELOG.md` with the release section and bump `package.json` version (the build injects
    it into the manifest).
 3. Confirm the manifest still requests only `storage` and no host permissions; the CI job enforces

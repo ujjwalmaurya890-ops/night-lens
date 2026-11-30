@@ -127,8 +127,8 @@ their intent is unchanged.
 4. **Safari/iOS and Firefox Android are not claimed.** The UI is responsive but untested there.
 5. **Firefox 140 floor.** `data_collection_permissions` (mandatory on AMO since November 2025)
    requires it. Versions 121-139 would work at runtime but are not the build target.
-6. **The Chromium E2E suite is CI's job.** If it fails on the first run, the failure output is
-   published as a check annotation and a PR comment (already configured).
+6. **The Chromium E2E suite is CI's job.** If it fails, check annotations and uploaded artifacts
+   provide the output; the workflow intentionally avoids PR-write permission for code under test.
 7. **Store review is out of scope.** No package was submitted anywhere; per-store checklists are in
    `RELEASE_GUIDE.md`.
 

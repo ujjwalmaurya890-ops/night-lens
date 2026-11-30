@@ -61,6 +61,36 @@ test('gradients and shadows are remapped while media remains unfiltered', async 
 });
 
 test.describe('theme modes and settings', () => {
+  test('media-only compatibility dims media without recoloring page surfaces or controls', async ({ context, setSettings }) => {
+    await setSettings(settings({ compatibility: { '127.0.0.1': 'mediaOnly' } }));
+    const page = await context.newPage();
+    await open(page, 'news.html', ORIGIN_A, false);
+    await page.waitForFunction(() => document.querySelector('style[data-nl-owned]') !== null);
+    const result = await page.evaluate(() => ({
+      bodyColor: getComputedStyle(document.body).color,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      headerBg: getComputedStyle(document.querySelector('header')!).backgroundColor,
+      imageFilter: getComputedStyle(document.getElementById('photo')!).filter,
+      colorRules: document.querySelectorAll('[data-nl-bg],[data-nl-fg]').length,
+      baseCss: document.querySelector('style[data-nl-owned]')!.textContent ?? '',
+    }));
+    expect(result.bodyColor).toBe('rgb(34, 34, 34)');
+    expect(result.bodyBg).toBe('rgb(255, 255, 255)');
+    expect(result.headerBg).toBe('rgb(248, 248, 248)');
+    expect(result.imageFilter).toBe('brightness(0.88)');
+    expect(result.colorRules).toBe(0);
+    expect(result.baseCss).not.toContain('color-scheme');
+  });
+
+  test('gentle compatibility leaves a natively dark page alone', async ({ context, setSettings }) => {
+    await setSettings(settings({ compatibility: { '127.0.0.1': 'gentle' } }));
+    const page = await context.newPage();
+    await open(page, 'dark.html', ORIGIN_A, false);
+    await page.waitForTimeout(300);
+    expect(await ownedCount(page)).toBe(0);
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(13, 17, 23)');
+  });
+
   for (const theme of ['highContrast', 'dim']) {
     test(`${theme}: docs page meets its contrast floor`, async ({ context, setSettings }) => {
       await setSettings(settings({ theme }));
