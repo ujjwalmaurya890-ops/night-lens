@@ -110,12 +110,13 @@ Additional fixture screenshots are in [`docs/screenshots/`](docs/screenshots/). 
 
 | Check | Result in this repository |
 |---|---|
+| `npm run lint` | Pass — Oxlint correctness checks |
 | `npm run typecheck` | Pass — strict TypeScript, no errors |
-| `npm test` | Pass — 749 Vitest tests across 19 files (engine, colour, storage, adapters, manifests, architecture, UI, accessibility, security, privacy invariants) |
+| `npm test` | Pass — 754 Vitest tests across 19 files (engine, colour, storage, adapters, manifests, architecture, UI, accessibility, security, privacy invariants) |
 | `npm run build` | Pass — six Manifest V3 targets in `dist/<target>/` |
 | `npm run verify:build` | Pass — every target's manifest, referenced files and bundles |
 | `npm run package` | Pass — six store archives in `artifacts/` |
-| `npm run test:e2e` | Not executed in the producing environment (Playwright browser download blocked); runs in CI |
+| `npm run test:e2e` | Not run here — no Playwright Chromium binary is installed; runs in CI |
 
 Claims in this README are limited to what those checks demonstrate. Per-site behaviour on live
 websites is heuristic; see [Known limitations](docs/LIMITATIONS.md).
@@ -124,6 +125,7 @@ websites is heuristic; see [Known limitations](docs/LIMITATIONS.md).
 
 | Command | Purpose |
 |---|---|
+| `npm run lint` | Oxlint correctness checks over source, tests and build scripts |
 | `npm run typecheck` | Strict TypeScript checking |
 | `npm test` | Vitest unit/integration tests in jsdom |
 | `npm run build` | All six production builds in `dist/<target>/` |
@@ -132,7 +134,7 @@ websites is heuristic; see [Known limitations](docs/LIMITATIONS.md).
 | `npm run package` | Store-ready ZIPs in `artifacts/` |
 | `npx playwright install chromium` | Install the browser used by E2E tests |
 | `npm run test:e2e` | Build Chrome and run the real-browser suite |
-| `npm run verify` | Type-check, unit tests, all builds, build verification, E2E |
+| `npm run verify` | Lint, type-check, unit tests, all builds, build verification, E2E |
 | `npm run safari:project` | macOS only: wrap the Safari build in an Xcode project |
 
 Set `NIGHTLENS_CHROMIUM=/path/to/chrome` and `NIGHTLENS_TARGET=edge|brave|opera` to run the E2E suite

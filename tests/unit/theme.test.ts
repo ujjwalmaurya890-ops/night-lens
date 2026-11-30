@@ -51,7 +51,12 @@ describe('palette tokens meet their contrast targets for every theme and slider 
   it('preserves media in every theme and only dims it for the explicit media-only profile', () => {
     expect(buildBaseCss(buildTokens({ ...cloneDefaults(), theme: 'dim' }))).not.toContain('brightness(');
     expect(buildBaseCss(buildTokens(cloneDefaults()))).not.toContain('brightness(');
-    expect(buildBaseCss(buildTokens(cloneDefaults()), { mediaOnly: true })).toContain('brightness(0.88)');
+    const mediaOnly = buildBaseCss(buildTokens(cloneDefaults()), { mediaOnly: true });
+    expect(mediaOnly).toContain(':where(img,video){filter:brightness(0.88) !important}');
+    expect(mediaOnly).not.toContain('color-scheme');
+    expect(mediaOnly).not.toContain('::placeholder');
+    expect(mediaOnly).not.toContain('::selection');
+    expect(mediaOnly).not.toContain(':root{');
   });
 });
 

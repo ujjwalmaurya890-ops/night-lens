@@ -85,6 +85,9 @@ export function startContentScript(): () => void {
     const effective = getEffectiveSettings(settings, hostname);
     const decision = decide(effective, hostname, darkQuery.matches);
     siteMode = decision.siteMode;
+    // Keep the schedule ticker alive even while the current window is outside its active hours.
+    // Otherwise a page opened during scheduled-off time would never reevaluate at the next start.
+    syncScheduleTimer();
 
     if (!decision.active) {
       engine.stop();
@@ -121,7 +124,6 @@ export function startContentScript(): () => void {
     };
 
     if (engine.isRunning) engine.update(config); else engine.start(config);
-    syncScheduleTimer();
   };
 
   const onVisibilityChange = (): void => {

@@ -13,21 +13,22 @@ export function buildBaseCss(t: ThemeTokens, opts?: { readingMode?: { enabled: b
   // Photographs and videos are untouched in normal themes. Media-only is an
   // explicit compatibility mode, so only that opt-in profile applies dimming.
   const media = opts?.mediaOnly ? ':where(img,video){filter:brightness(0.88) !important}' : '';
-  const base = [
-    `:root{color-scheme:dark !important;--nl-bg:${hex(c.bg)};--nl-bg-raised:${hex(c.bgRaised)};--nl-text:${hex(c.text)};--nl-muted:${hex(c.textMuted)};--nl-link:${hex(c.link)};--nl-visited:${hex(c.linkVisited)};--nl-border:${hex(c.border)};--nl-focus:${hex(c.focus)};--nl-sel-bg:${hex(c.selectionBg)};--nl-sel-fg:${hex(c.selectionText)}}`,
-    'html:not([data-nl-ready]){background-color:var(--nl-bg) !important;color:var(--nl-text) !important}',
-    'a[data-nl-link]:visited{color:var(--nl-visited) !important}',
-    '::placeholder{color:var(--nl-muted) !important;opacity:1 !important}',
-    '::selection{background-color:var(--nl-sel-bg);color:var(--nl-sel-fg)}',
-    ':where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--nl-focus);outline-offset:2px}',
-    // Code blocks preservation: ensure monospace text stays readable
-    ':where(pre,code,kbd,samp){font-variant-ligatures:none}',
-    // Table handling
-    ':where(table){border-collapse:collapse}',
-    // Form controls dark scheme
-    ':where(input,select,textarea,button){color-scheme:dark}',
-    media,
-  ].filter(Boolean).join('\n');
+  const base = opts?.mediaOnly
+    ? [media].filter(Boolean).join('\n')
+    : [
+      `:root{color-scheme:dark !important;--nl-bg:${hex(c.bg)};--nl-bg-raised:${hex(c.bgRaised)};--nl-text:${hex(c.text)};--nl-muted:${hex(c.textMuted)};--nl-link:${hex(c.link)};--nl-visited:${hex(c.linkVisited)};--nl-border:${hex(c.border)};--nl-focus:${hex(c.focus)};--nl-sel-bg:${hex(c.selectionBg)};--nl-sel-fg:${hex(c.selectionText)}}`,
+      'html:not([data-nl-ready]){background-color:var(--nl-bg) !important;color:var(--nl-text) !important}',
+      'a[data-nl-link]:visited{color:var(--nl-visited) !important}',
+      '::placeholder{color:var(--nl-muted) !important;opacity:1 !important}',
+      '::selection{background-color:var(--nl-sel-bg);color:var(--nl-sel-fg)}',
+      ':where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--nl-focus);outline-offset:2px}',
+      // Code blocks preservation: ensure monospace text stays readable
+      ':where(pre,code,kbd,samp){font-variant-ligatures:none}',
+      // Table handling
+      ':where(table){border-collapse:collapse}',
+      // Form controls dark scheme
+      ':where(input,select,textarea,button){color-scheme:dark}',
+    ].filter(Boolean).join('\n');
 
   let extras = '';
 

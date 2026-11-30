@@ -38,6 +38,18 @@ describe('contribution 01 — dynamic detection', () => {
     expect(spy).toHaveBeenCalled();
   });
 
+  it('reprocesses a managed element when inline color styles are removed', async () => {
+    document.head.innerHTML = '<style>#target{color:#008000;background-color:#eeeeee}</style>';
+    page('<div id="target" style="color:#111111;background-color:#ffffff;margin:0">text</div>');
+    start();
+    await settle(150);
+    const target = document.getElementById('target')!;
+    const spy = vi.spyOn(window, 'getComputedStyle');
+    target.setAttribute('style', 'margin:0');
+    await settle(200);
+    expect(spy).toHaveBeenCalledWith(target);
+  });
+
   it('processes every element of a large single insertion (no unstyled tail)', async () => {
     page('<div id="root"></div>');
     start(config({ batchSize: 200 }));
@@ -77,6 +89,66 @@ describe('contribution 03 — native-dark detection integration', () => {
     await settle();
     expect(onStatus).toHaveBeenCalledWith('active');
     expect(owned().length).toBe(2);
+  });
+});
+
+describe('compatibility profiles', () => {
+  it('gentle mode leaves a natively dark page untouched', async () => {
+    page('<main>already dark</main>');
+    document.body.setAttribute('style', 'background-color:#101010;color:#eeeeee');
+    const onStatus = vi.fn();
+    start(config({ compatibility: 'gentle' }), onStatus);
+    await settle();
+    expect(onStatus).toHaveBeenCalledWith('native-dark');
+    expect(owned().length).toBe(0);
+  });
+
+  it('media-only mode emits only media-dimming base CSS and no per-element color rules', async () => {
+    page(`<div style="${LIGHT}"><p id="text" style="color:#111">text</p><img id="photo"></div>`);
+    start(config({ compatibility: 'mediaOnly' }));
+    await settle();
+    const base = document.querySelector('style[data-nl-owned]')!.textContent ?? '';
+    expect(base).toContain('filter:brightness(0.88)');
+    expect(base).not.toContain('color-scheme');
+    expect(base).not.toContain('::placeholder');
+    expect(base).not.toContain('::selection');
+    expect(base).not.toContain('background-color:var(--nl-bg)');
+    expect(managed().length).toBe(0);
+  });
+
+  it('aggressive mode processes 50 percent more elements per animation frame', () => {
+    const originalRaf = Object.getOwnPropertyDescriptor(window, 'requestAnimationFrame');
+    const originalCancel = Object.getOwnPropertyDescriptor(window, 'cancelAnimationFrame');
+    let nextId = 0;
+    const callbacks = new Map<number, FrameRequestCallback>();
+    Object.defineProperty(window, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => { const id = ++nextId; callbacks.set(id, callback); return id; },
+    });
+    Object.defineProperty(window, 'cancelAnimationFrame', {
+      configurable: true,
+      value: (id: number) => { callbacks.delete(id); },
+    });
+
+    try {
+      for (const [mode, expected] of [['auto', 100], ['aggressive', 150]] as const) {
+        callbacks.clear();
+        page(`<div>${'<span>row</span>'.repeat(500)}</div>`);
+        const engine = start(config({ compatibility: mode, batchSize: 100 }));
+        const first = callbacks.entries().next().value as [number, FrameRequestCallback] | undefined;
+        expect(first).toBeDefined();
+        callbacks.delete(first![0]);
+        first![1](0);
+        expect(engine.getStats().processed).toBe(expected);
+        engine.stop();
+        engines = engines.filter((item) => item !== engine);
+      }
+    } finally {
+      if (originalRaf) Object.defineProperty(window, 'requestAnimationFrame', originalRaf);
+      else delete (window as unknown as { requestAnimationFrame?: unknown }).requestAnimationFrame;
+      if (originalCancel) Object.defineProperty(window, 'cancelAnimationFrame', originalCancel);
+      else delete (window as unknown as { cancelAnimationFrame?: unknown }).cancelAnimationFrame;
+    }
   });
 });
 

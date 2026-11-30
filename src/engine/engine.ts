@@ -458,7 +458,7 @@ export class ThemeEngine {
     this.observeRoot(root);
   }
   private observeRoot(root: Node): void {
-    this.treeObserver?.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'role', 'data-theme', 'data-color-mode'] });
+    this.treeObserver?.observe(root, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style', 'role', 'data-theme', 'data-color-mode'] });
   }
 
   private contextFor(el: Element): RootContext | null {
@@ -549,7 +549,9 @@ export class ThemeEngine {
       }
       const el = rec.target as Element;
       if (el === this.doc.documentElement || el === this.doc.body) continue;
-      if (rec.attributeName === 'style' && !STYLE_ATTR_RELEVANT.test(el.getAttribute('style') ?? '')) continue;
+      if (rec.attributeName === 'style'
+        && !STYLE_ATTR_RELEVANT.test(el.getAttribute('style') ?? '')
+        && !STYLE_ATTR_RELEVANT.test(rec.oldValue ?? '')) continue;
       this.queue.add(el);
       if (rec.attributeName === 'class' && el.childElementCount > 0) {
         // Traverse once with a hard cap instead of counting the entire subtree
